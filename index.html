@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cartoon Lucky Draw Spinner</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+  <!-- SheetJS Library for Excel Parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Fredoka One', cursive, sans-serif;
+    }
+    body {
+      background: #fef08a;
+      background-image: radial-gradient(#fde047 2px, transparent 2px);
+      background-size: 24px 24px;
+      color: #1e293b;
+      display: flex;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* Layout Setup */
+    .app-container {
+      display: flex;
+      width: 100%;
+      max-width: 1280px;
+      margin: auto;
+      gap: 30px;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    /* Side Panels Base Style */
+    .sidebar, .log-sidebar {
+      width: 280px;
+      background: #ffffff;
+      border: 5px solid #000;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 10px 0px #000;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .sidebar h2, .log-sidebar h2 {
+      font-size: 1.5rem;
+      color: #ff4757;
+      text-shadow: 2px 2px 0px #000;
+      text-align: center;
+    }
+
+    /* Left Sidebar: Inputs */
+    .input-group {
+      display: flex;
+      gap: 8px;
+    }
+    .input-group input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 3px solid #000;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .input-group input:focus {
+      border-color: #1e90ff;
+    }
+    .add-btn {
+      background: #2ed573;
+      color: #fff;
+      border: 3px solid #000;
+      padding: 0 14px;
+      font-size: 1.1rem;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 0px #000;
+      text-shadow: 1px 1px 0px #000;
+    }
+    .add-btn:hover { background: #26af5f; }
+    .add-btn:active { transform: translateY(2px); box-shadow: 0 2px 0px #000; }
+
+    /* Left Sidebar: Lists */
+    .name-list {
+      list-style: none;
+      max-height: 320px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+    .name-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f1f2f6;
+      border: 3px solid #000;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 1rem;
+    }
+    .delete-btn {
+      background: #ff4757;
+      color: #fff;
+      border: 2px solid #000;
+      border-radius: 8px;
+      width: 26px;
+      height: 26px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      line-height: 1;
+      box-shadow: 0 2px 0px #000;
+    }
+    .delete-btn:hover { background: #ff6b81; }
+    .delete-btn:active { transform: translateY(1px); box-shadow: 0 1px 0px #000; }
+
+    /* Right Sidebar: Winner Logs */
+    .log-list {
+      list-style: none;
+      max-height: 320px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+    .log-item {
+      display: flex;
+      flex-direction: column;
+      background: #eccc68;
+      border: 3px solid #000;
+      padding: 8px 12px;
+      border-radius: 12px;
+      gap: 2px;
+    }
+    .log-winner {
+      font-size: 1rem;
+      color: #000;
+    }
+    .log-prize {
+      font-size: 0.85rem;
+      color: #2f3542;
+    }
+    .log-time {
+      font-size: 0.7rem;
+      color: #57606f;
+      text-align: right;
+    }
+    .clear-btn {
+      background: #ffa502;
+      color: #fff;
+      border: 3px solid #000;
+      padding: 8px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      box-shadow: 0 3px 0px #000;
+      text-shadow: 1px 1px 0px #000;
+    }
+    .clear-btn:hover { background: #e08b00; }
+    .clear-btn:active { transform: translateY(2px); box-shadow: 0 1px 0px #000; }
+
+    /* Center: Wheel */
+    .main-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+    }
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 12px;
+      color: #ff4757;
+      text-shadow: 3px 3px 0px #000;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+
+    /* Prize Top Button */
+    .prize-btn {
+      background: #ff6b81;
+      color: #fff;
+      border: 3px solid #000;
+      padding: 8px 20px;
+      font-size: 1.1rem;
+      border-radius: 20px;
+      cursor: pointer;
+      box-shadow: 0 4px 0px #000;
+      text-shadow: 1px 1px 0px #000;
+      margin-bottom: 20px;
+      transition: all 0.1s;
+    }
+    .prize-btn:hover {
+      background: #ff4757;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0px #000;
+    }
+    .prize-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0px #000;
+    }
+
+    .wheel-outer-ring {
+      position: relative;
+      width: 360px;
+      height: 360px;
+      background: #000;
+      border-radius: 50%;
+      padding: 12px;
+      box-shadow: 0 12px 0px #000, 0 20px 25px rgba(0,0,0,0.2);
+    }
+    .wheel-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+    .pointer {
+      position: absolute;
+      top: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 20px solid transparent;
+      border-right: 20px solid transparent;
+      border-top: 40px solid #ff4757;
+      z-index: 10;
+      filter: drop-shadow(0px 4px 0px #000);
+      animation: bounce 1s infinite alternate ease-in-out;
+    }
+    @keyframes bounce {
+      0% { transform: translateX(-50%) translateY(0); }
+      100% { transform: translateX(-50%) translateY(-6px); }
+    }
+    .center-cap {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 50px;
+      height: 50px;
+      background: #fff;
+      border: 6px solid #000;
+      border-radius: 50%;
+      z-index: 5;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      transition: transform 4s cubic-bezier(0.15, 0.9, 0.15, 1);
+    }
+    .controls {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .prize-select-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .prize-select-wrapper label {
+      font-size: 1.1rem;
+      color: #000;
+    }
+    .prize-select {
+      padding: 8px 12px;
+      border: 3px solid #000;
+      border-radius: 12px;
+      font-size: 1rem;
+      background: #fff;
+      outline: none;
+      cursor: pointer;
+      max-width: 220px;
+    }
+    .spin-btn {
+      background: #2ed573;
+      color: #fff;
+      border: 4px solid #000;
+      padding: 12px 36px;
+      font-size: 1.4rem;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 8px 0px #000;
+      transition: all 0.1s ease;
+      text-shadow: 2px 2px 0px #000;
+    }
+    .spin-btn:hover { background: #26af5f; transform: translateY(-2px); box-shadow: 0 10px 0px #000; }
+    .spin-btn:active { transform: translateY(6px); box-shadow: 0 2px 0px #000; }
+    .spin-btn:disabled { background: #a4b0be; cursor: not-allowed; transform: translateY(6px); box-shadow: 0 2px 0px #000; }
+
+    /* Modals Base */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.6);
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+    .modal-content {
+      background: #ffa502;
+      border: 6px solid #000;
+      padding: 24px 30px;
+      border-radius: 24px;
+      text-align: center;
+      box-shadow: 0 12px 0px #000;
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      max-width: 440px;
+      width: 90%;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .modal-content h2 { font-size: 1.8rem; color: #fff; text-shadow: 3px 3px 0px #000; margin-bottom: 10px; }
+    .winner-name { font-size: 2.8rem; color: #1e90ff; margin: 10px 0 5px 0; text-shadow: 4px 4px 0px #000, -2px -2px 0px #fff; }
+    .winner-prize { font-size: 1.4rem; color: #fff; text-shadow: 2px 2px 0px #000; margin-bottom: 15px; }
+    .close-btn {
+      background: #ff4757;
+      color: #fff;
+      font-size: 1.1rem;
+      padding: 8px 24px;
+      border: 3px solid #000;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 5px 0px #000;
+      margin-top: 10px;
+    }
+
+    /* Prize Section Inside Modal */
+    .excel-upload-zone {
+      background: #fff;
+      border: 3px dashed #000;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+    }
+    .excel-upload-zone label {
+      font-size: 0.95rem;
+      color: #000;
+      cursor: pointer;
+    }
+    .excel-input {
+      display: none;
+    }
+    .upload-btn-label {
+      background: #1e90ff;
+      color: #fff;
+      border: 2px solid #000;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      box-shadow: 0 3px 0px #000;
+      text-shadow: 1px 1px 0px #000;
+    }
+    .upload-btn-label:hover { background: #0071e3; }
+    
+    .prize-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 15px;
+      text-align: left;
+      max-height: 200px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .prize-field {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .prize-field label {
+      color: #fff;
+      text-shadow: 1px 1px 0px #000;
+      font-size: 0.95rem;
+    }
+    .prize-field input {
+      padding: 8px 12px;
+      border: 3px solid #000;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    @media (max-width: 980px) {
+      .app-container {
+        flex-direction: column;
+        align-items: center;
+      }
+      .sidebar, .log-sidebar {
+        width: 100%;
+        max-width: 360px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Left Panel: Players -->
+    <div class="sidebar">
+      <h2>PLAYERS</h2>
+      <div class="input-group">
+        <input type="text" id="nameInput" placeholder="Enter name..." maxlength="12">
+        <button class="add-btn" id="addBtn">Add</button>
+      </div>
+      <ul class="name-list" id="nameList"></ul>
+    </div>
+
+    <!-- Center Panel: Wheel -->
+    <div class="main-content">
+      <h1>✨ LUCKY DRAW! ✨</h1>
+      
+      <!-- Top Prize Button -->
+      <button class="prize-btn" id="openPrizeBtn">⚙️ Edit / Upload Prizes</button>
+
+      <div class="wheel-outer-ring">
+        <div class="pointer"></div>
+        <div class="wheel-container">
+          <div class="center-cap"></div>
+          <canvas id="wheel" width="400" height="400"></canvas>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="prize-select-wrapper">
+          <label for="activePrize">Drawing For:</label>
+          <select id="activePrize" class="prize-select"></select>
+        </div>
+        <button class="spin-btn" id="spinBtn">SPIN!</button>
+      </div>
+    </div>
+
+    <!-- Right Panel: Results Log -->
+    <div class="log-sidebar">
+      <h2>WINNER LOG</h2>
+      <ul class="log-list" id="logList"></ul>
+      <button class="clear-btn" id="clearLogBtn">Clear Log</button>
+    </div>
+  </div>
+
+  <!-- Winner Modal -->
+  <div class="modal" id="winnerModal">
+    <div class="modal-content">
+      <h2>🎉 WINNER! 🎉</h2>
+      <div class="winner-name" id="winnerName">---</div>
+      <div class="winner-prize" id="winnerPrize">---</div>
+      <button class="close-btn" onclick="closeModal('winnerModal')">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <!-- Prize List Modal -->
+  <div class="modal" id="prizeModal">
+    <div class="modal-content">
+      <h2>🎁 EDIT PRIZES</h2>
+      
+      <!-- Excel Upload Section -->
+      <div class="excel-upload-zone">
+        <span style="font-size:0.85rem; color:#000;">Import from Excel (.xlsx, .xls)</span>
+        <label class="upload-btn-label" for="excelInput">📁 Upload Excel File</label>
+        <input type="file" id="excelInput" class="excel-input" accept=".xlsx, .xls">
+      </div>
+
+      <div class="prize-form" id="prizeForm">
+        <div class="prize-field">
+          <label>Prize 1:</label>
+          <input type="text" class="prize-input" value="🥇 Gift Card $100">
+        </div>
+        <div class="prize-field">
+          <label>Prize 2:</label>
+          <input type="text" class="prize-input" value="🥈 Gift Card $50">
+        </div>
+        <div class="prize-field">
+          <label>Prize 3:</label>
+          <input type="text" class="prize-input" value="🥉 Surprise Box">
+        </div>
+      </div>
+      <button class="close-btn" onclick="savePrizesAndClose()">SAVE & CLOSE</button>
+    </div>
+  </div>
+
+  <script>
+    let names = ["Judy", "Andy", "Kelly", "Michael", "Cici"];
+    let prizes = ["🥇 Gift Card $100", "🥈 Gift Card $50", "🥉 Surprise Box"];
+    const colors = ["#ff4757", "#1e90ff", "#2ed573", "#ffa502", "#9b59b6", "#ff6b81", "#70a1ff", "#7bed9f"];
+    
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+    const spinBtn = document.getElementById('spinBtn');
+    const winnerModal = document.getElementById('winnerModal');
+    const prizeModal = document.getElementById('prizeModal');
+    const winnerName = document.getElementById('winnerName');
+    const winnerPrize = document.getElementById('winnerPrize');
+    const nameInput = document.getElementById('nameInput');
+    const addBtn = document.getElementById('addBtn');
+    const nameListEl = document.getElementById('nameList');
+    const logListEl = document.getElementById('logList');
+    const clearLogBtn = document.getElementById('clearLogBtn');
+    const openPrizeBtn = document.getElementById('openPrizeBtn');
+    const activePrizeSelect = document.getElementById('activePrize');
+    const excelInput = document.getElementById('excelInput');
+    const prizeForm = document.getElementById('prizeForm');
+
+    let currentRotation = 0;
+    let isSpinning = false;
+
+    // Render Dropdown Options
+    function updatePrizeDropdown() {
+      const selectedValue = activePrizeSelect.value;
+      activePrizeSelect.innerHTML = '';
+
+      prizes.forEach((prize) => {
+        if (prize.trim() !== '') {
+          const option = document.createElement('option');
+          option.value = prize.trim();
+          option.textContent = prize.trim();
+          activePrizeSelect.appendChild(option);
+        }
+      });
+
+      if (selectedValue && prizes.includes(selectedValue)) {
+        activePrizeSelect.value = selectedValue;
+      }
+    }
+
+    // Read Prize Inputs in Modal
+    function syncPrizesFromForm() {
+      const inputs = document.querySelectorAll('.prize-input');
+      const newPrizes = [];
+      inputs.forEach(input => {
+        if (input.value.trim() !== '') {
+          newPrizes.push(input.value.trim());
+        }
+      });
+      if (newPrizes.length > 0) {
+        prizes = newPrizes;
+      }
+    }
+
+    // Render Prize Form inside Modal
+    function renderPrizeForm() {
+      prizeForm.innerHTML = '';
+      prizes.forEach((p, idx) => {
+        const field = document.createElement('div');
+        field.className = 'prize-field';
+        field.innerHTML = `
+          <label>Prize ${idx + 1}:</label>
+          <input type="text" class="prize-input" value="${p}">
+        `;
+        prizeForm.appendChild(field);
+      });
+    }
+
+    // Save Prizes
+    function savePrizesAndClose() {
+      syncPrizesFromForm();
+      updatePrizeDropdown();
+      closeModal('prizeModal');
+    }
+
+    // Excel Import Logic
+    excelInput.addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+          const importedPrizes = [];
+          jsonData.forEach(row => {
+            if (row[0] !== undefined && row[0] !== null && String(row[0]).trim() !== '') {
+              importedPrizes.push(String(row[0]).trim());
+            }
+          });
+
+          if (importedPrizes.length === 0) {
+            alert('No valid prizes found in the first column of the Excel file!');
+            return;
+          }
+
+          prizes = importedPrizes;
+          renderPrizeForm();
+          alert(`Successfully imported ${prizes.length} prizes!`);
+        } catch (err) {
+          alert('Failed to parse Excel file. Please make sure it is a valid .xlsx or .xls file.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      this.value = ''; // Reset input
+    });
+
+    // Render Sidebar List
+    function renderNameList() {
+      nameListEl.innerHTML = '';
+      names.forEach((name, index) => {
+        const li = document.createElement('li');
+        li.className = 'name-item';
+        li.innerHTML = `
+          <span>${name}</span>
+          <button class="delete-btn" onclick="removeName(${index})">✕</button>
+        `;
+        nameListEl.appendChild(li);
+      });
+      spinBtn.disabled = names.length < 1;
+    }
+
+    // Add Winner + Prize to Log
+    function addLogEntry(winner, prize) {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      
+      const li = document.createElement('li');
+      li.className = 'log-item';
+      li.innerHTML = `
+        <div class="log-winner">🏆 <strong>${winner}</strong></div>
+        <div class="log-prize">🎁 ${prize}</div>
+        <div class="log-time">${timeStr}</div>
+      `;
+      
+      logListEl.insertBefore(li, logListEl.firstChild);
+    }
+
+    // Add Name
+    function addName() {
+      const value = nameInput.value.trim();
+      if (value && !isSpinning) {
+        names.push(value);
+        nameInput.value = '';
+        renderNameList();
+        drawWheel();
+      }
+    }
+
+    // Remove Name
+    function removeName(index) {
+      if (isSpinning) return;
+      names.splice(index, 1);
+      renderNameList();
+      drawWheel();
+    }
+
+    // Draw Canvas Wheel
+    function drawWheel() {
+      const total = names.length;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (total === 0) {
+        ctx.fillStyle = "#a4b0be";
+        ctx.beginPath();
+        ctx.arc(canvas.width / 2, canvas.height / 2, canvas.width / 2, 0, 2 * Math.PI);
+        ctx.fill();
+        return;
+      }
+
+      const arc = (2 * Math.PI) / total;
+      const radius = canvas.width / 2;
+
+      for (let i = 0; i < total; i++) {
+        const angle = i * arc;
+        
+        ctx.beginPath();
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.moveTo(radius, radius);
+        ctx.arc(radius, radius, radius, angle, angle + arc);
+        ctx.lineTo(radius, radius);
+        ctx.fill();
+        
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#000000';
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(radius, radius);
+        ctx.rotate(angle + arc / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#ffffff";
+        
+        const fontSize = Math.max(16, Math.min(26, 260 / total));
+        ctx.font = `bold ${fontSize}px 'Fredoka One', cursive`;
+        
+        ctx.shadowColor = "#000000";
+        ctx.shadowOffsetX = 2;
+        ctx.shadowOffsetY = 2;
+        
+        ctx.fillText(names[i], radius - 25, fontSize / 3);
+        ctx.restore();
+      }
+    }
+
+    // Spin Wheel
+    function spin() {
+      if (isSpinning || names.length < 1) return;
+      
+      const currentPrize = activePrizeSelect.value;
+      if (!currentPrize) {
+        alert("Please select a prize first!");
+        return;
+      }
+
+      isSpinning = true;
+      spinBtn.disabled = true;
+
+      const total = names.length;
+      const winningIndex = Math.floor(Math.random() * total);
+      
+      const degreesPerSegment = 360 / total;
+      const targetSegmentAngle = winningIndex * degreesPerSegment + (degreesPerSegment / 2);
+      
+      const extraRounds = 6;
+      const finalAngle = (360 * extraRounds) + (270 - targetSegmentAngle);
+      
+      currentRotation += finalAngle - (currentRotation % 360);
+      canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+      setTimeout(() => {
+        const winner = names[winningIndex];
+        winnerName.textContent = winner;
+        winnerPrize.textContent = `Won ${currentPrize}!`;
+        winnerModal.style.display = 'flex';
+        
+        addLogEntry(winner, currentPrize);
+
+        // Remove winner from player list
+        names.splice(winningIndex, 1);
+
+        // Reset wheel rotation CSS smoothly
+        canvas.style.transition = 'none';
+        canvas.style.transform = `rotate(0deg)`;
+        currentRotation = 0;
+
+        canvas.offsetHeight; // Force browser repaint
+        canvas.style.transition = 'transform 4s cubic-bezier(0.15, 0.9, 0.15, 1)';
+
+        renderNameList();
+        drawWheel();
+
+        isSpinning = false;
+        if (names.length > 0) {
+          spinBtn.disabled = false;
+        }
+      }, 4000);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = 'none';
+    }
+
+    // Event Listeners
+    addBtn.addEventListener('click', addName);
+    nameInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') addName();
+    });
+    spinBtn.addEventListener('click', spin);
+    clearLogBtn.addEventListener('click', () => {
+      logListEl.innerHTML = '';
+    });
+    openPrizeBtn.addEventListener('click', () => {
+      renderPrizeForm();
+      prizeModal.style.display = 'flex';
+    });
+
+    // Initial Setup
+    updatePrizeDropdown();
+    renderNameList();
+    drawWheel();
+  </script>
+</body>
+</html>
